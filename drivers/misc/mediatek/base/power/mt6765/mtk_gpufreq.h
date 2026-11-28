@@ -63,5 +63,9 @@ extern void mt_gpufreq_disable_CG(void);
 extern void mt_gpufreq_enable_MTCMOS(bool bEnableHWAPM);
 extern void mt_gpufreq_disable_MTCMOS(bool bEnableHWAPM);
 extern void mt_gpufreq_set_loading(unsigned int gpu_loading); /* legacy */
+/**
+ * GED_SKI_SUPPORT
+ */
+extern int mt_gpufreq_get_immed_gpu_temp(void);
 
 #endif /* _MT_GPUFREQ_H_ */
