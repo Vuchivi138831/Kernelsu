@@ -1,0 +1,29 @@
+name: Unpack MT6765 Driver
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack-and-overwrite:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack mt6765.zip and overwrite
+        run: |
+          cd drivers/misc/mediatek/base/power
+          unzip -o mt6765.zip "mt6765/*" -d .
+
+      - name: Commit and push changes
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add drivers/misc/mediatek/base/power/mt6765
+          git commit -m "Update and overwrite mt6765 power driver" || echo "No changes to commit"
+          git push
+          
