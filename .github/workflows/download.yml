@@ -1,28 +1,43 @@
-name: Download imgsensor folder
+name: Unpack imgsensor.zip
 
 on:
-  workflow_dispatch: # Cho phép bạn bấm nút chạy thủ công trên tab Actions
+  # Chỉ kích hoạt khi bạn bấm chạy thủ công trên tab Actions
+  workflow_dispatch:
+
+# Cấp quyền đọc và ghi cho máy ảo GitHub
+permissions:
+  contents: write
 
 jobs:
-  fetch-folder:
+  unpack-and-push:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Chỉ tải thư mục imgsensor
+      - name: Checkout latest commit
         uses: actions/checkout@v4
-        with:
-          repository: 'IsHacker-kernel/android_kernel_xiaomi_blossom'
-          ref: 'master'
-          sparse-checkout: |
-            drivers/misc/mediatek/imgsensor
-          sparse-checkout-cone-mode: false
+        # Mặc định fetch-depth là 1 (chỉ tải bản mới nhất, không tải lịch sử cũ)
 
-      - name: Đóng gói thành file ZIP
+      - name: Unpack and overwrite from imgsensor.zip
         run: |
-          zip -r imgsensor.zip drivers/misc/mediatek/imgsensor
+          if [ -f "imgsensor.zip" ]; then
+            echo "Đang giải nén và ghi đè từ imgsensor.zip..."
+            unzip -o imgsensor.zip
+          else
+            echo "Không tìm thấy file imgsensor.zip!"
+            exit 1
+          fi
 
-      - name: Tải file ZIP lên Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: imgsensor-folder
-          path: imgsensor.zip
+      - name: Commit and push changes
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          
+          git add .
+          
+          if ! git diff --staged --quiet; then
+            git commit -m "Unpack and overwrite from imgsensor.zip"
+            git push
+          else
+            echo "Không có thay đổi nào mới để push."
+          fi
           
