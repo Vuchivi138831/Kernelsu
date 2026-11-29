@@ -1,0 +1,28 @@
+name: Download imgsensor folder
+
+on:
+  workflow_dispatch: # Cho phép bạn bấm nút chạy thủ công trên tab Actions
+
+jobs:
+  fetch-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chỉ tải thư mục imgsensor
+        uses: actions/checkout@v4
+        with:
+          repository: 'IsHacker-kernel/android_kernel_xiaomi_blossom'
+          ref: 'master'
+          sparse-checkout: |
+            drivers/misc/mediatek/imgsensor
+          sparse-checkout-cone-mode: false
+
+      - name: Đóng gói thành file ZIP
+        run: |
+          zip -r imgsensor.zip drivers/misc/mediatek/imgsensor
+
+      - name: Tải file ZIP lên Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: imgsensor-folder
+          path: imgsensor.zip
+          
