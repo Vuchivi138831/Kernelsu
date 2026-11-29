@@ -1,4 +1,4 @@
-name: Unpack MT6765 Driver
+name: Restore commit to main
 
 on:
   workflow_dispatch:
@@ -7,23 +7,28 @@ permissions:
   contents: write
 
 jobs:
-  unpack-and-overwrite:
+  restore:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout full history
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Unpack mt6765.zip and overwrite
+      - name: Restore full codebase to target commit
+        env:
+          TARGET_COMMIT: 12d216cdaca5b2c999da9686b7210204a88490a2
         run: |
-          cd drivers/misc/mediatek/base/power
-          unzip -o mt6765.zip "mt6765/*" -d .
+          git checkout main
+          git checkout "$TARGET_COMMIT" -- .
+          git clean -fd
+          git add -A
 
-      - name: Commit and push changes
-        run: |
-          git config --local user.email "github-actions[bot]@://github.com"
-          git config --local user.name "github-actions[bot]"
-          git add drivers/misc/mediatek/base/power/mt6765
-          git commit -m "Update and overwrite mt6765 power driver" || echo "No changes to commit"
-          git push
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi nào để khôi phục."
+            exit 0
+          fi
+
+          git commit -m "Restore codebase to ${TARGET_COMMIT}"
+          git push origin main
           
