@@ -19,6 +19,9 @@ jobs:
         env:
           TARGET_COMMIT: 12d216cdaca5b2c999da9686b7210204a88490a2
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@://github.com"
+
           git checkout main
           git checkout "$TARGET_COMMIT" -- .
           git clean -fd
@@ -31,4 +34,3 @@ jobs:
 
           git commit -m "Restore codebase to ${TARGET_COMMIT}"
           git push origin main
-          
