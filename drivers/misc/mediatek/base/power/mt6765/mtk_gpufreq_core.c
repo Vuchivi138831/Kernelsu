@@ -140,8 +140,8 @@ GPUOP(SEG2_GPU_DVFS_FREQ2, SEG2_GPU_DVFS_VOLT2, SEG2_GPU_DVFS_VSRAM2, 2),
 };
 static struct g_opp_table_info g_opp_table_segment3[] = {
 GPUOP(SEG3_GPU_DVFS_FREQ0, SEG3_GPU_DVFS_VOLT0, SEG3_GPU_DVFS_VSRAM0, 0),
-/*GPUOP(SEG3_GPU_DVFS_FREQ1, SEG3_GPU_DVFS_VOLT1, SEG3_GPU_DVFS_VSRAM1, 1),
-GPUOP(SEG3_GPU_DVFS_FREQ2, SEG3_GPU_DVFS_VOLT2, SEG3_GPU_DVFS_VSRAM2, 2),*/
+GPUOP(SEG3_GPU_DVFS_FREQ1, SEG3_GPU_DVFS_VOLT1, SEG3_GPU_DVFS_VSRAM1, 1),
+GPUOP(SEG3_GPU_DVFS_FREQ2, SEG3_GPU_DVFS_VOLT2, SEG3_GPU_DVFS_VSRAM2, 2),
 };
 static struct g_opp_table_info g_opp_table_segment4[] = {
 GPUOP(SEG4_GPU_DVFS_FREQ0, SEG4_GPU_DVFS_VOLT0, SEG4_GPU_DVFS_VSRAM0, 0),
@@ -269,7 +269,20 @@ unsigned int mt_gpufreq_target(unsigned int idx)
 
 	gpufreq_pr_debug("@%s: receive freq: %d, index: %d\n",
 		__func__, target_freq, target_idx);
-	
+
+	/* OPP freq is limited by Thermal/Power/PBM */
+	if (g_max_limited_idx != 0) {
+		if (target_freq > g_opp_table[g_max_limited_idx].gpufreq_khz) {
+			target_freq =
+				g_opp_table[g_max_limited_idx].gpufreq_khz;
+			target_volt =
+				g_opp_table[g_max_limited_idx].gpufreq_volt;
+			target_idx = g_opp_table[g_max_limited_idx].gpufreq_idx;
+			target_cond_idx = g_max_limited_idx;
+			gpufreq_pr_debug("@%s: OPP freq is limited by Thermal/Power/PBM, g_max_limited_idx = %d\n",
+					__func__, target_cond_idx);
+		}
+	}
 
 	/* If /proc command keep OPP freq */
 	if (g_keep_opp_freq_state) {
@@ -536,7 +549,7 @@ mt_gpufreq_update_volt(unsigned int pmic_volt[], unsigned int array_size)
 	g_cur_opp_vsram_volt = g_opp_table[g_cur_opp_cond_idx].gpufreq_vsram;
 
 	mutex_unlock(&mt_gpufreq_lock);
-       __mt_gpufreq_bucks_disable();
+
 	return 0;
 }
 
@@ -619,7 +632,7 @@ unsigned int mt_gpufreq_get_thermal_limit_index(void)
 {
 	gpufreq_pr_debug("@%s: current GPU Thermal/Power/PBM limit index is %d\n",
 			__func__, g_max_limited_idx);
-	return 0;
+	return g_max_limited_idx;
 }
 
 /*
@@ -630,9 +643,7 @@ unsigned int mt_gpufreq_get_thermal_limit_freq(void)
 	gpufreq_pr_debug("@%s: current GPU thermal limit freq is %d MHz\n",
 			__func__,
 			g_opp_table[g_max_limited_idx].gpufreq_khz / 1000);
-/*        __mt_gpufreq_bucks_disable();
-	return g_opp_table[g_max_limited_idx].gpufreq_khz;*/
-              return 0;
+	return g_opp_table[g_max_limited_idx].gpufreq_khz;
 }
 EXPORT_SYMBOL(mt_gpufreq_get_thermal_limit_freq);
 
@@ -789,12 +800,6 @@ void mt_gpufreq_low_batt_callback(LOW_BATTERY_LEVEL low_battery_level)
 }
 #endif /* ifdef MT_GPUFREQ_LOW_BATT_VOLT_PROTECT */
 
-/* API : get immediate gpu temperature 
-int mt_gpufreq_get_immed_gpu_temp(void)
-{
-	return get_immediate_gpu_wrap();
-}
-*/
 /*
  * API : set limited OPP table index for Thermal protection
  */
@@ -1042,8 +1047,8 @@ out:
  */
 static int mt_gpufreq_power_limited_proc_show(struct seq_file *m, void *v)
 {
-	seq_puts(m, "GPU-DVFS Report limit State....\n");
-	/*seq_printf(m, "g_batt_oc_limited_ignore_state = %d\n",
+	seq_puts(m, "GPU-DVFS power limited state ....\n");
+	seq_printf(m, "g_batt_oc_limited_ignore_state = %d\n",
 		g_batt_oc_limited_ignore_state);
 	seq_printf(m, "g_batt_percent_limited_ignore_state = %d\n",
 		g_batt_percent_limited_ignore_state);
@@ -1053,7 +1058,6 @@ static int mt_gpufreq_power_limited_proc_show(struct seq_file *m, void *v)
 		g_thermal_protect_limited_ignore_state);
 	seq_printf(m, "g_pbm_limited_ignore_state = %d\n",
 		g_pbm_limited_ignore_state);
-        */
 	return 0;
 }
 
@@ -1350,7 +1354,7 @@ static int __mt_gpufreq_create_procfs(void)
 
 static void __mt_gpufreq_vcore_volt_switch(unsigned int volt_target)
 {
-	if (volt_target > 90000) {
+	if (volt_target > 70000) {
 		pm_qos_update_request(&g_pmic->pm_vgpu, VCORE_OPP_0);
 		g_cur_vcore_opp = VCORE_OPP_0;
 	} else if (volt_target > 65000) {
@@ -1471,6 +1475,7 @@ static void __mt_gpufreq_clock_switch(unsigned int freq_new)
 		/* dds = GPUPLL_CON1[21:0], POST_DIVIDER = GPUPLL_CON1[24:26] */
 		DRV_WriteReg32(GPUPLL_CON1, (0x80000000) |
 			(post_divider_power << POST_DIV_SHIFT) | dds);
+		udelay(20);
 		/* clk26m to mfgpll_ck */
 		__mt_gpufreq_switch_to_clksrc(CLOCK_MAIN);
 		g_parking = false;
@@ -1639,6 +1644,7 @@ static void __mt_gpufreq_vgpu_volt_switch(enum g_volt_switch_enum switch_way,
 
 	regulator_set_voltage(g_pmic->reg_vgpu,
 		volt_new * 10, VGPU_MAX_VOLT * 10 + 125);
+	udelay(PMIC_SRCLKEN_HIGH_TIME_US);
 
 	gpufreq_pr_debug(
 		"@%s: udelay us(%d) = steps(%d) * sfchg_rate(%d)\n",
@@ -2070,8 +2076,8 @@ __mt_gpufreq_get_limited_freq_by_power(unsigned int limited_power)
 	}
 
 	gpufreq_pr_debug("@%s: limited_freq = %d\n", __func__, limited_freq);
-        return 0;
-/*	return limited_freq;*/
+
+	return limited_freq;
 }
 
 #ifdef MT_GPUFREQ_DYNAMIC_POWER_TABLE_UPDATE
@@ -2122,6 +2128,13 @@ static void __mt_gpufreq_update_max_limited_idx(void)
 	int i = 0;
 	unsigned int limited_idx = 0;
 
+	/* Check lowest frequency index in all limitation */
+	for (i = 0; i < NUMBER_OF_LIMITED_IDX; i++) {
+		if (g_limited_idx_array[i] > limited_idx) {
+			if (!g_limited_ignore_array[i])
+				limited_idx = g_limited_idx_array[i];
+		}
+	}
 
 	g_max_limited_idx = limited_idx;
 
@@ -2324,7 +2337,7 @@ static void __mt_gpufreq_setup_opp_power_table(int num)
 	}
 
 #ifdef CONFIG_THERMAL
-	
+	mtk_gpufreq_register(g_power_table, num);
 #endif /* ifdef CONFIG_THERMAL */
 }
 
@@ -2540,12 +2553,12 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 	/* set VSRAM_GPU */
 #ifdef USE_STAND_ALONE_VSRAM
 	regulator_set_voltage(g_pmic->reg_vsram_gpu,
-		VSRAM_GPU_MAX_VOLT * 15, VSRAM_GPU_MAX_VOLT * 15 + 125);
+		VSRAM_GPU_MAX_VOLT * 10, VSRAM_GPU_MAX_VOLT * 10 + 125);
 #endif
 	/* set VGPU */
 #ifdef USE_STAND_ALONE_VGPU
-	regulator_set_voltage(g_pmic->reg_vgpu, VGPU_MAX_VOLT * 15,
-		VGPU_MAX_VOLT * 15 + 125);
+	regulator_set_voltage(g_pmic->reg_vgpu, VGPU_MAX_VOLT * 10,
+		VGPU_MAX_VOLT * 10 + 125);
 #endif
 
 	/* enable bucks (VGPU && VSRAM_GPU) enforcement */
@@ -2603,7 +2616,7 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 		LOW_BATTERY_PRIO_GPU);
 #endif /* ifdef MT_GPUFREQ_LOW_BATT_VOLT_PROTECT */
 
-/*#ifdef MT_GPUFREQ_BATT_PERCENT_PROTECT
+#ifdef MT_GPUFREQ_BATT_PERCENT_PROTECT
 	g_batt_percent_limited_idx_lv_0 = 0;
 	for (i = 0; i < g_opp_idx_num; i++) {
 		g_batt_percent_limited_idx_lv_1 = 0;
@@ -2615,9 +2628,9 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 	}
 	register_battery_percent_notify(&mt_gpufreq_batt_percent_callback,
 		BATTERY_PERCENT_PRIO_GPU);
-#endif  ifdef MT_GPUFREQ_BATT_PERCENT_PROTECT */
+#endif /* ifdef MT_GPUFREQ_BATT_PERCENT_PROTECT */
 
-/*#ifdef MT_GPUFREQ_BATT_OC_PROTECT
+#ifdef MT_GPUFREQ_BATT_OC_PROTECT
 	g_batt_oc_limited_idx_lvl_0 = 0;
 	for (i = 0; i < g_opp_idx_num; i++) {
 		if (g_opp_table[i].gpufreq_khz <=
@@ -2628,7 +2641,7 @@ static int __mt_gpufreq_pdrv_probe(struct platform_device *pdev)
 	}
 	register_battery_oc_notify(&mt_gpufreq_batt_oc_callback,
 		BATTERY_OC_PRIO_GPU);
-#endif  ifdef MT_GPUFREQ_BATT_OC_PROTECT */
+#endif /* ifdef MT_GPUFREQ_BATT_OC_PROTECT */
 
 
 	pr_info(
