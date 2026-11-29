@@ -1,0 +1,28 @@
+name: Download Jujutsu imgsensor
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fetch-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Chỉ tải thư mục imgsensor từ Jujutsu-kernel
+        uses: actions/checkout@v4
+        with:
+          repository: 'Iam-nishan/Jujutsu-kernel'
+          ref: 'V7'
+          sparse-checkout: |
+            drivers/misc/mediatek/imgsensor
+          sparse-checkout-cone-mode: false
+
+      - name: Đóng gói thành file ZIP
+        run: |
+          zip -r jujutsu-imgsensor.zip drivers/misc/mediatek/imgsensor
+
+      - name: Tải file ZIP lên Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jujutsu-imgsensor-folder
+          path: jujutsu-imgsensor.zip
+          
