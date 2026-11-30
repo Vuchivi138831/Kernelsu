@@ -15,7 +15,7 @@
 #include <linux/sched.h>
 #include <linux/notifier.h>
 #include <linux/regulator/consumer.h>
-#include <linux/sched/signal.h>
+#include <linux/sched.h>
 
 static struct REGULATOR *preg_own;
 static bool Is_Notify_call[IMGSENSOR_SENSOR_IDX_MAX_NUM][REGULATOR_TYPE_MAX_NUM];
