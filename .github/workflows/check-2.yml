@@ -1,0 +1,46 @@
+name: Fix Linux 4.9 Sched Headers
+
+on:
+  workflow_dispatch: # Cho phép chạy thủ công bất cứ lúc nào trên tab Actions
+
+# Cấp quyền ghi để workflow có thể commit và push ngược lại vào repo
+permissions:
+  contents: write
+
+jobs:
+  replace-headers:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+        with:
+          # Sử dụng token mặc định có quyền ghi từ mục permissions ở trên
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Thay thế các tệp header linux/sched/*.h thành linux/sched.h
+        run: |
+          # Chỉ quét trong thư mục driver camera để tránh làm hỏng các tệp hệ thống khác
+          TARGET_DIR="drivers/misc/mediatek/imgsensor"
+          
+          if [ -d "$TARGET_DIR" ]; then
+            find "$TARGET_DIR" -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i -E 's|#include[[:space:]]+<linux/sched/[^>]+\.h>|#include <linux/sched.h>|g' {} +
+          else
+            echo "Không tìm thấy thư mục $TARGET_DIR"
+            exit 1
+          fi
+
+      - name: Kiểm tra thay đổi, Commit và Push
+        run: |
+          git config --local user.email "github-actions[bot]@://github.com"
+          git config --local user.name "github-actions[bot]"
+          
+          # Kiểm tra xem có tệp nào bị thay đổi không
+          if [[ -n $(git status -s) ]]; then
+            git add drivers/misc/mediatek/imgsensor/
+            git commit -m "drivers: imgsensor: replace linux/sched/*.h with linux/sched.h for 4.9 compatibility"
+            git push
+            echo "Đã cập nhật và push thành công!"
+          else
+            echo "Không có tệp nào cần thay thế."
+          fi
