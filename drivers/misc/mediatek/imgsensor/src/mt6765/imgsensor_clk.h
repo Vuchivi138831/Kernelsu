@@ -58,7 +58,7 @@ enum DFS_OPTION {
 	DFS_CUR_ISP_CLOCK,
 };
 #ifdef IMGSENSOR_DFS_CTRL_ENABLE
-#include <linux/soc/mediatek/mtk-pm-qos.h>
+#include <linux/pm_qos.h>
 #include <mmdvfs_pmqos.h>
 extern int imgsensor_dfs_ctrl(enum DFS_OPTION option, void *pbuff);
 #endif
