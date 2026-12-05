@@ -10,11 +10,12 @@ jobs:
     - name: Checkout Source
       uses: actions/checkout@v4
 
-    - name: Cài đặt các gói phụ thuộc
+    - name: Cài đặt các gói phụ thuộc và GCC mới nhất
       run: |
         sudo apt update
         sudo apt install -y git bc bison flex libssl-dev make \
-          libc6-dev libncurses5-dev curl build-essential wget zip unzip python2 python2-dev
+          libc6-dev libncurses5-dev curl build-essential wget zip unzip \
+          python2 python2-dev gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
         
         # Liên kết python2 làm mặc định
         sudo ln -sf /usr/bin/python2 /usr/bin/python
@@ -26,22 +27,10 @@ jobs:
         chmod -R +x "$GITHUB_WORKSPACE/toolchains/clang/bin"
         echo "$GITHUB_WORKSPACE/toolchains/clang/bin" >> $GITHUB_PATH
 
-    - name: Tải AOSP GCC 4.9 (Toolchain phụ chuẩn cho Kernel 4.9)
-      run: |
-        mkdir -p /home/runner/gcc64
-        echo "[+] Đang tải Android GCC 4.9 prebuilt..."
-        
-        # Tải GCC 4.9 aarch64 chính thức từ kho lưu trữ Android AOSP
-        curl -L -s "https://googlesource.com" -o gcc64.tar.gz
-        tar -xzf gcc64.tar.gz -C /home/runner/gcc64/
-        rm -f gcc64.tar.gz
-
-        echo "/home/runner/gcc64/bin" >> $GITHUB_PATH
-
     - name: Kiểm tra Toolchain
       run: |
         clang --version
-        aarch64-linux-android-gcc --version
+        aarch64-linux-gnu-gcc --version
 
     - name: Compile Kernel Siêu Tối Giản
       run: |
@@ -52,9 +41,9 @@ jobs:
         export ARCH=arm64
         export SUBARCH=arm64
         
-        # Trỏ CROSS_COMPILE sang GCC 4.9 của Android vừa tải về
+        # Sử dụng Clang làm trình biên dịch chính và GCC mới của Ubuntu để liên kết
         export CC=clang
-        export CROSS_COMPILE=aarch64-linux-android-
+        export CROSS_COMPILE=aarch64-linux-gnu-
         export CLANG_TRIPLE=aarch64-linux-gnu-
         
         export HOSTCFLAGS="-fcommon"
@@ -67,7 +56,7 @@ jobs:
         make -j$(nproc --all) O=out \
           CC=clang \
           CLANG_TRIPLE=aarch64-linux-gnu- \
-          CROSS_COMPILE=aarch64-linux-android- \
+          CROSS_COMPILE=aarch64-linux-gnu- \
           HOSTCFLAGS="-fcommon" \
           KCFLAGS="-Wno-ignored-qualifiers -Wno-error" \
           LOCALVERSION="-nha-dai-thong-bao" \
