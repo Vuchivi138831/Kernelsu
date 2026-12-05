@@ -485,3 +485,90 @@ CONFIG_F2FS_FS=y
 CONFIG_F2FS_FS_SECURITY=y
 CONFIG_F2FS_FS_ENCRYPTION=y
 CONFIG_TASK_DELAY_ACCT=y
+
+# ==============================================================================
+# TỐI ƯU HÓA RAM & GIẢM TẢI CPU CHO THIẾT BỊ 2GB RAM (REDMI 9A - DANDELION)
+# (Đã giữ nguyên các cấu hình liên quan đến Scheduler để đảm bảo hiệu năng game)
+# ==============================================================================
+
+# 1. Tắt bảng ký hiệu & Hệ thống nạp mô-đun rời (Monolithic Kernel)
+# CONFIG_KALLSYMS is not set
+# CONFIG_MODULES is not set
+
+# 2. Tắt hệ thống ghi Log & Chụp RAM khi lỗi của MediaTek (Tiết kiệm nhiều RAM nhất)
+# CONFIG_MTK_AEE_FEATURE is not set
+# CONFIG_MTK_AEE_AED is not set
+# CONFIG_MTK_AEE_IPANIC is not set
+# CONFIG_MTK_AEE_HANG_DETECT is not set
+# CONFIG_MTK_AEE_MRDUMP is not set
+# CONFIG_MTK_MRDUMP_KEY is not set
+# CONFIG_MTK_RAM_CONSOLE is not set
+# CONFIG_MTK_DRAM_LOG_STORE is not set
+# CONFIG_MTK_MMPROFILE_SUPPORT is not set
+# CONFIG_MMPROFILE is not set
+# CONFIG_MTK_SYSTRACKER is not set
+# CONFIG_MTK_SYSTRACKER_V2 is not set
+# CONFIG_MTK_ATF_LOGGER is not set
+# CONFIG_MTK_MLOG is not set
+# CONFIG_MTPROF is not set
+# CONFIG_MICROTRUST_TZ_LOG is not set
+
+# 3. Tắt hệ thống Tracing, Profiling & Debug (Đã giữ lại các mục SCHED)
+# CONFIG_FTRACE is not set
+# CONFIG_TRACING is not set
+# CONFIG_EVENT_TRACING is not set
+# CONFIG_CONTEXT_SWITCH_TRACER is not set
+# CONFIG_TRACER_SNAPSHOT is not set
+# CONFIG_TRACING_EVENTS_GPIO is not set
+# CONFIG_PROFILING is not set
+# CONFIG_PERF_EVENTS is not set
+# CONFIG_HW_PERF_EVENTS is not set
+# CONFIG_DEBUG_FS is not set
+# CONFIG_DEBUG_KERNEL is not set
+# CONFIG_MAGIC_SYSRQ is not set
+
+# 4. Tắt kiểm tra lỗi phần cứng, Core Dump & Lưu cấu hình vào RAM
+# CONFIG_FAULT_INJECTION is not set
+# CONFIG_MTK_L2C_PARITY_CHECK is not set
+# CONFIG_MTK_DFD_INTERNAL_DUMP is not set
+# CONFIG_MTK_DEBUG_LATCH is not set
+# CONFIG_ALLOW_DEV_COREDUMP is not set
+# CONFIG_COREDUMP is not set
+# CONFIG_ELF_CORE is not set
+# CONFIG_IKCONFIG is not set
+# CONFIG_IKCONFIG_PROC is not set
+
+# 5. Thu nhỏ bộ đệm Log Console & Tắt Audit hệ thống
+CONFIG_LOG_BUF_SHIFT=14
+CONFIG_LOG_CPU_MAX_BUF_SHIFT=10
+# CONFIG_PRINTK_TIME is not set
+# CONFIG_CONSOLE_LOCK_DURATION_DETECT is not set
+# CONFIG_AUDIT is not set
+# CONFIG_AUDITSYSCALL is not set
+# CONFIG_AUDIT_WATCH is not set
+# CONFIG_AUDIT_TREE is not set
+# CONFIG_INTEGRITY_AUDIT is not set
+
+# 6. Loại bỏ giao thức mạng máy chủ, ngoại vi PC & cảm biến thừa
+# CONFIG_IP_MROUTE is not set
+# CONFIG_IPV6_MROUTE is not set
+# CONFIG_L2TP is not set
+# CONFIG_BRIDGE is not set
+# CONFIG_VLAN_8021Q is not set
+# CONFIG_NET_IPIP is not set
+# CONFIG_NET_IPVTI is not set
+# CONFIG_PPP is not set
+# CONFIG_PPTP is not set
+# CONFIG_PPPOE is not set
+# CONFIG_USB_RTL8152 is not set
+# CONFIG_CUSTOM_KERNEL_BAROMETER is not set
+# CONFIG_MTK_BAROHUB is not set
+# CONFIG_LOGO is not set
+
+# 7. Tắt driver tay cầm chơi game & thiết bị ngoại vi PC ít dùng
+# CONFIG_HID_APPLE is not set
+# CONFIG_HID_LOGITECH is not set
+# CONFIG_HID_MAGICMOUSE is not set
+# CONFIG_HID_MICROSOFT is not set
+# CONFIG_HID_SONY is not set
+# CONFIG_HID_THRUSTMASTER is not set
