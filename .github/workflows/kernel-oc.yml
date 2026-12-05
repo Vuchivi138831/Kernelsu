@@ -20,16 +20,11 @@ jobs:
         sudo ln -sf /usr/bin/python2 /usr/bin/python
         python --version
 
-    - name: Tải Android Clang 9.0.3 (r353983c)
+    - name: Thiết lập đường dẫn Clang có sẵn
       run: |
-        mkdir -p /home/runner/clang
-        echo "[+] Đang tải Clang r353983c..."
-        
-        curl -L -s "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/android10-release/clang-r353983c.tar.gz" -o clang.tar.gz
-        tar -xzf clang.tar.gz -C /home/runner/clang/
-        rm -f clang.tar.gz
-
-        echo "/home/runner/clang/bin" >> $GITHUB_PATH
+        echo "[+] Sử dụng Clang có sẵn tại toolchains/clang..."
+        chmod -R +x "$GITHUB_WORKSPACE/toolchains/clang/bin"
+        echo "$GITHUB_WORKSPACE/toolchains/clang/bin" >> $GITHUB_PATH
 
     - name: Tải AOSP GCC 4.9 (Toolchain phụ chuẩn cho Kernel 4.9)
       run: |
@@ -37,7 +32,7 @@ jobs:
         echo "[+] Đang tải Android GCC 4.9 prebuilt..."
         
         # Tải GCC 4.9 aarch64 chính thức từ kho lưu trữ Android AOSP
-        curl -L -s "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/android-10.0.0_r47.tar.gz" -o gcc64.tar.gz
+        curl -L -s "https://googlesource.com" -o gcc64.tar.gz
         tar -xzf gcc64.tar.gz -C /home/runner/gcc64/
         rm -f gcc64.tar.gz
 
@@ -92,5 +87,6 @@ jobs:
       if: success()
       uses: actions/upload-artifact@v4
       with:
-        name: OC-2201MHz.zip
+        name: OC-2251MHz.zip
         path: out/arch/arm64/boot/Image
+        
