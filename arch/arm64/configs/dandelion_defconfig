@@ -118,7 +118,7 @@ CONFIG_MT6370_PMU_LDO=y
 CONFIG_MT6370_PMU_DSV=y
 CONFIG_MTK_PMIC_WRAP_HAL=y
 CONFIG_MTK_THERMAL_PA_VIA_ATCMD=y
-CONFIG_CUSTOM_KERNEL_IMGSENSOR="hynix_hi1337_iiii hynix_hi556_i hi556_mipi_raw"
+CONFIG_CUSTOM_KERNEL_IMGSENSOR="hynix_hi1337_iiii"
 # 2020.4.1 longcheer puqirui add for headset button start
 CONFIG_CUSTOM_HEADSET_FEATURE=y
 # 2020.4.1 longcheer puqirui add for headset button end
@@ -496,11 +496,6 @@ CONFIG_TASK_DELAY_ACCT=y
 # CONFIG_MODULES is not set
 
 # 2. Tắt hệ thống ghi Log & Chụp RAM khi lỗi của MediaTek (Tiết kiệm nhiều RAM nhất)
-# CONFIG_MTK_AEE_FEATURE is not set
-# CONFIG_MTK_AEE_AED is not set
-# CONFIG_MTK_AEE_IPANIC is not set
-# CONFIG_MTK_AEE_HANG_DETECT is not set
-# CONFIG_MTK_AEE_MRDUMP is not set
 # CONFIG_MTK_MRDUMP_KEY is not set
 # CONFIG_MTK_RAM_CONSOLE is not set
 # CONFIG_MTK_DRAM_LOG_STORE is not set
