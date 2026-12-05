@@ -514,9 +514,6 @@ CONFIG_TASK_DELAY_ACCT=y
 # CONFIG_MICROTRUST_TZ_LOG is not set
 
 # 3. Tắt hệ thống Tracing, Profiling & Debug (Đã giữ lại các mục SCHED)
-# CONFIG_FTRACE is not set
-# CONFIG_TRACING is not set
-# CONFIG_EVENT_TRACING is not set
 # CONFIG_CONTEXT_SWITCH_TRACER is not set
 # CONFIG_TRACER_SNAPSHOT is not set
 # CONFIG_TRACING_EVENTS_GPIO is not set
