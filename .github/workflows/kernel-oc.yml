@@ -7,88 +7,75 @@ jobs:
   build_kernel:
     runs-on: ubuntu-22.04
     steps:
-    - name: Checkout Source
-      uses: actions/checkout@v4
+      - name: Checkout Source
+        uses: actions/checkout@v4
 
-    - name: Cài đặt các gói phụ thuộc và GCC mới nhất
-      run: |
-        sudo apt update
-        sudo apt install -y git bc bison flex libssl-dev make \
-          libc6-dev libncurses5-dev curl build-essential wget zip unzip \
-          python2 python2-dev gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
+      - name: Cài đặt các gói phụ thuộc và GCC mới nhất
+        run: |
+          sudo apt update
+          sudo apt install -y git bc bison flex libssl-dev make \
+            libc6-dev libncurses5-dev curl build-essential wget zip unzip \
+            python2 python2-dev gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
 
-        # Liên kết python2 làm mặc định
-        sudo ln -sf /usr/bin/python2 /usr/bin/python
-        python --version
+          # Liên kết python2 làm mặc định
+          sudo ln -sf /usr/bin/python2 /usr/bin/python
+          python --version
 
-    - name: Thiết lập đường dẫn Clang có sẵn
-      run: |
-        echo "[+] Sử dụng Clang có sẵn tại toolchains/clang..."
-        chmod -R +x "$GITHUB_WORKSPACE/toolchains/clang/bin"
-        echo "$GITHUB_WORKSPACE/toolchains/clang/bin" >> $GITHUB_PATH
+      - name: Thiết lập đường dẫn Clang có sẵn
+        run: |
+          echo "[+] Sử dụng Clang có sẵn tại toolchains/clang..."
+          chmod -R +x "$GITHUB_WORKSPACE/toolchains/clang/bin"
+          echo "$GITHUB_WORKSPACE/toolchains/clang/bin" >> $GITHUB_PATH
 
-    - name: Kiểm tra Toolchain
-      run: |
-        clang --version
-        ld.lld --version
-        aarch64-linux-gnu-gcc --version
+      - name: Kiểm tra Toolchain
+        run: |
+          clang --version
+          aarch64-linux-gnu-gcc --version
 
-    - name: Compile Kernel Siêu Tối Giản
-      run: |
-        if [ -f "drivers/char/rpmb/rpmb-mtk.c" ]; then
-          git checkout -- drivers/char/rpmb/rpmb-mtk.c
-        fi
+      - name: Compile Kernel Siêu Tối Giản
+        run: |
+          if [ -f "drivers/char/rpmb/rpmb-mtk.c" ]; then
+            git checkout -- drivers/char/rpmb/rpmb-mtk.c
+          fi
 
-        export ARCH=arm64
-        export SUBARCH=arm64
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export CLANG_TRIPLE=aarch64-linux-gnu-
 
-        export CC=clang
-        export LD=ld.lld
-        export AR=llvm-ar
-        export NM=llvm-nm
-        export OBJCOPY=llvm-objcopy
-        export OBJDUMP=llvm-objdump
-        export STRIP=llvm-strip
-        export CROSS_COMPILE=aarch64-linux-gnu-
-        export CLANG_TRIPLE=aarch64-linux-gnu-
+          mkdir -p out
+          make O=out dandelion_defconfig
 
-        export HOSTCFLAGS="-fcommon"
-        export KCFLAGS="-Wno-ignored-qualifiers -Wno-error"
-        mkdir -p out
+          # Tắt WERROR trực tiếp trong file .config để tránh bị ép lỗi khi có warning
+          ./scripts/config --file out/.config -d WERROR
+          make O=out olddefconfig
 
-        make O=out dandelion_defconfig
-        make O=out olddefconfig
+          # Nhét thẳng cờ tắt toàn bộ warning (-w) và các cờ tương thích vào CC
+          CLANG_FLAGS="clang -w -Qunused-arguments -Wno-ignored-qualifiers -Wno-error"
 
-        make -j$(nproc --all) O=out \
-          CC=clang \
-          LD=ld.lld \
-          AR=llvm-ar \
-          NM=llvm-nm \
-          OBJCOPY=llvm-objcopy \
-          OBJDUMP=llvm-objdump \
-          STRIP=llvm-strip \
-          CLANG_TRIPLE=aarch64-linux-gnu- \
-          CROSS_COMPILE=aarch64-linux-gnu- \
-          HOSTCFLAGS="-fcommon" \
-          KCFLAGS="-Wno-ignored-qualifiers -Wno-error" \
-          LOCALVERSION="-nha-dai-thong-bao" \
-          EXTRAVERSION=""
+          make -j$(nproc --all) O=out \
+            CC="$CLANG_FLAGS" \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            HOSTCFLAGS="-fcommon -w" \
+            KCFLAGS="-w -Wno-ignored-qualifiers -Wno-error" \
+            LOCALVERSION="-nha-dai-thong-bao" \
+            EXTRAVERSION=""
 
-    - name: Kiểm tra File Kernel Image
-      if: success()
-      run: |
-        if [ -f out/arch/arm64/boot/Image ]; then
-          echo "[+] Tìm thấy file Image nguyên bản thành công!"
-          ls -lh out/arch/arm64/boot/Image
-        else
-          echo "[-] LỖI: Không tìm thấy file Image tại out/arch/arm64/boot/!"
-          exit 1
-        fi
+      - name: Kiểm tra File Kernel Image
+        if: success()
+        run: |
+          if [ -f out/arch/arm64/boot/Image ]; then
+            echo "[+] Tìm thấy file Image nguyên bản thành công!"
+          else
+            echo "[-] LỖI: Không tìm thấy file Image tại out/arch/arm64/boot/!"
+            exit 1
+          fi
 
-    - name: Upload Kernel File
-      if: success()
-      uses: actions/upload-artifact@v4
-      with:
-        name: OC-2251MHz.zip
-        path: out/arch/arm64/boot/Image
-        
+      - name: Upload Kernel File
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OC-2251MHz
+          path: out/arch/arm64/boot/Image
+          
