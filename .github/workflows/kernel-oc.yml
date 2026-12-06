@@ -16,7 +16,7 @@ jobs:
         sudo apt install -y git bc bison flex libssl-dev make \
           libc6-dev libncurses5-dev curl build-essential wget zip unzip \
           python2 python2-dev gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu
-        
+
         # Liên kết python2 làm mặc định
         sudo ln -sf /usr/bin/python2 /usr/bin/python
         python --version
@@ -30,6 +30,7 @@ jobs:
     - name: Kiểm tra Toolchain
       run: |
         clang --version
+        ld.lld --version
         aarch64-linux-gnu-gcc --version
 
     - name: Compile Kernel Siêu Tối Giản
@@ -40,12 +41,17 @@ jobs:
 
         export ARCH=arm64
         export SUBARCH=arm64
-        
-        # Sử dụng Clang làm trình biên dịch chính và GCC mới của Ubuntu để liên kết
+
         export CC=clang
+        export LD=ld.lld
+        export AR=llvm-ar
+        export NM=llvm-nm
+        export OBJCOPY=llvm-objcopy
+        export OBJDUMP=llvm-objdump
+        export STRIP=llvm-strip
         export CROSS_COMPILE=aarch64-linux-gnu-
         export CLANG_TRIPLE=aarch64-linux-gnu-
-        
+
         export HOSTCFLAGS="-fcommon"
         export KCFLAGS="-Wno-ignored-qualifiers -Wno-error"
         mkdir -p out
@@ -55,6 +61,12 @@ jobs:
 
         make -j$(nproc --all) O=out \
           CC=clang \
+          LD=ld.lld \
+          AR=llvm-ar \
+          NM=llvm-nm \
+          OBJCOPY=llvm-objcopy \
+          OBJDUMP=llvm-objdump \
+          STRIP=llvm-strip \
           CLANG_TRIPLE=aarch64-linux-gnu- \
           CROSS_COMPILE=aarch64-linux-gnu- \
           HOSTCFLAGS="-fcommon" \
@@ -67,6 +79,7 @@ jobs:
       run: |
         if [ -f out/arch/arm64/boot/Image ]; then
           echo "[+] Tìm thấy file Image nguyên bản thành công!"
+          ls -lh out/arch/arm64/boot/Image
         else
           echo "[-] LỖI: Không tìm thấy file Image tại out/arch/arm64/boot/!"
           exit 1
