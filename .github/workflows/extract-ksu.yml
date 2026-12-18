@@ -1,0 +1,40 @@
+name: Extract KernelSU-Next Legacy
+
+on:
+  workflow_dispatch: # Chạy thủ công trong tab Actions
+
+# Cấp quyền ghi cho máy ảo để thực hiện git push
+permissions:
+  contents: write
+
+jobs:
+  extract-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract KernelSU-Next-legacy.zip
+        run: |
+          ZIP_PATH="kernelsu/drivers/KernelSU-Next-legacy.zip"
+          TARGET_DIR="kernelsu/drivers"
+
+          if [ ! -f "$ZIP_PATH" ]; then
+            echo "Không tìm thấy file $ZIP_PATH"
+            exit 1
+          fi
+
+          # Giải nén trực tiếp kernel/ và uapi/ vào kernelsu/drivers/
+          unzip -oq "$ZIP_PATH" -d "$TARGET_DIR"
+
+          # Xóa file zip sau khi giải nén xong
+          rm -f "$ZIP_PATH"
+
+      - name: Commit and Push changes
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add kernelsu/drivers/
+          git diff-index --quiet HEAD || git commit -m "Extract kernel and uapi from KernelSU-Next-legacy.zip"
+          git push
