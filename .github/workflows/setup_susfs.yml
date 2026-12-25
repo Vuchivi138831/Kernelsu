@@ -1,0 +1,43 @@
+name: Apply SUSFS 4.9 Patch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check and Apply SUSFS Patch
+        run: |
+          PATCH_FILE="50_add_susfs_in_kernel-4.9.patch"
+          
+          if [ ! -f "$PATCH_FILE" ]; then
+            echo "Lỗi: Không tìm thấy file $PATCH_FILE tại thư mục gốc!"
+            exit 1
+          fi
+
+          # Áp dụng bản vá (dùng --no-backup-if-mismatch để tránh sinh file .orig thừa)
+          patch -p1 --no-backup-if-mismatch < "$PATCH_FILE" || {
+            echo "Cảnh báo: Có một số đoạn bị xung đột (conflict). Đang kiểm tra file .rej..."
+            find . -name "*.rej" -exec echo "=== File lỗi: {} ===" \; -exec cat {} \;
+            exit 1
+          }
+
+      - name: Commit and Push changes
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@https://github.com"
+          
+          git add -A
+          if git diff --staged --quiet; then
+            echo "Không có thay đổi nào để commit."
+          else
+            git commit -m "kernel: apply 50_add_susfs_in_kernel-4.9.patch"
+            git push
+          fi
