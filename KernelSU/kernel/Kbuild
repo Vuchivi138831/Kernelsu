@@ -67,7 +67,7 @@ ifdef KBUILD_EXTMOD
 include $(KSU_SRC)/tools/ddk_compatible.mk
 endif
 
-KSU_VERSION := 32000
+KSU_VERSION := 35341
 KSU_TAG_NAME := v4.1.0
 KSU_COMMIT_SHA := custom
 KSU_BRANCH_NAME := main
