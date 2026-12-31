@@ -76,6 +76,6 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: OC-2251MHz
-          path: out/arch/arm64/boot/Image
+          name: Ksu-BAKASU
+          path: out/arch/arm64/boot/Image.gz
           
